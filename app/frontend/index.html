@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cataria — HDB Resale Valuation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B2430;
+    --ink-mid:#3A4457;
+    --ink-soft:#5C6779;
+    --paper:#F6F3EC;
+    --paper-dim:#EDE9DD;
+    --line:#2E3849;
+    --line-soft:rgba(246,243,236,0.14);
+    --brass:#C08A3E;
+    --brass-bright:#D9A75C;
+    --moss:#5C8A66;
+    --rust:#B5533C;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--ink);
+    color:var(--paper);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+  }
+  .grid-bg{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image:
+      linear-gradient(var(--line-soft) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line-soft) 1px, transparent 1px);
+    background-size:32px 32px;
+    opacity:0.5;
+  }
+  .wrap{position:relative; z-index:1; max-width:1180px; margin:0 auto; padding:0 28px 80px;}
+
+  header{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    padding:40px 0 28px; border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex; align-items:center; gap:14px;}
+  .mark{
+    width:38px; height:38px; border:1.5px solid var(--brass);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:15px; color:var(--brass-bright);
+    flex-shrink:0;
+  }
+  .brand-text .name{font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:19px; letter-spacing:0.01em;}
+  .brand-text .tag{font-size:12px; color:var(--ink-soft); letter-spacing:0.06em; text-transform:uppercase; margin-top:2px;}
+  .meta-tag{
+    font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--ink-soft);
+    text-align:right; line-height:1.7;
+  }
+  .meta-tag span{color:var(--brass-bright);}
+
+  .hero{padding:56px 0 44px; max-width:640px;}
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--brass-bright);
+    letter-spacing:0.08em; text-transform:uppercase; margin-bottom:16px;
+  }
+  h1{
+    font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:42px; line-height:1.15;
+    margin:0 0 18px; letter-spacing:-0.01em;
+  }
+  .hero p{font-size:16px; line-height:1.65; color:#C7CCD6; margin:0;}
+
+  .console{
+    display:grid; grid-template-columns:1fr 1fr; gap:1px;
+    background:var(--line); border:1px solid var(--line);
+  }
+  .panel{background:var(--ink); padding:32px;}
+  .panel.result{background:#161D27;}
+  .panel-title{
+    font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:14px;
+    text-transform:uppercase; letter-spacing:0.07em; color:var(--brass-bright);
+    display:flex; align-items:center; gap:10px; margin-bottom:24px;
+  }
+  .panel-title .idx{
+    font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-soft);
+    border:1px solid var(--line); padding:2px 6px;
+  }
+
+  .field{margin-bottom:18px;}
+  .field label{
+    display:block; font-size:12px; color:var(--ink-soft); margin-bottom:7px;
+    letter-spacing:0.02em;
+  }
+  .field-row{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  select, input[type=number]{
+    width:100%; background:var(--paper); color:var(--ink); border:1px solid var(--line);
+    border-radius:4px; padding:10px 12px; font-family:'Inter',sans-serif; font-size:14px;
+    appearance:none; -webkit-appearance:none;
+  }
+  select{
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%231B2430'/></svg>");
+    background-repeat:no-repeat; background-position:right 12px center;
+  }
+  select:focus, input:focus{outline:none; border-color:var(--brass);}
+  .hint{font-size:11px; color:var(--ink-soft); margin-top:5px; font-family:'IBM Plex Mono',monospace;}
+
+  .btn-submit{
+    width:100%; margin-top:8px; padding:14px; background:var(--brass); color:var(--ink);
+    border:none; border-radius:4px; font-family:'Space Grotesk',sans-serif; font-weight:600;
+    font-size:14.5px; letter-spacing:0.02em; cursor:pointer; transition:background 0.15s;
+  }
+  .btn-submit:hover{background:var(--brass-bright);}
+  .btn-submit:disabled{background:var(--ink-mid); color:var(--ink-soft); cursor:default;}
+
+  .err-box{
+    background:rgba(181,83,60,0.14); border:1px solid var(--rust); border-radius:4px;
+    padding:12px 14px; font-size:13px; color:#E8B4A6; margin-top:14px; line-height:1.5;
+  }
+
+  .empty-state{
+    height:100%; min-height:340px; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center; color:var(--ink-soft);
+  }
+  .empty-state svg{opacity:0.4; margin-bottom:18px;}
+  .empty-state p{font-size:13.5px; max-width:260px; line-height:1.6; margin:0;}
+
+  .result-body{display:none;}
+  .result-body.show{display:block;}
+  .price-block{margin-bottom:26px;}
+  .price-label{font-size:12px; color:var(--ink-soft); margin-bottom:8px; letter-spacing:0.02em;}
+  .price-value{
+    font-family:'IBM Plex Mono',monospace; font-weight:500; font-size:40px; color:var(--paper);
+    letter-spacing:-0.01em;
+  }
+  .price-range{
+    font-family:'IBM Plex Mono',monospace; font-size:12.5px; color:var(--ink-soft); margin-top:8px;
+  }
+
+  .gauge-row{display:flex; gap:28px; align-items:center; margin:28px 0; padding:22px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line);}
+  .gauge-labels{flex:1;}
+  .gauge-labels .gl-title{font-family:'Space Grotesk',sans-serif; font-size:13px; font-weight:500; color:var(--paper); margin-bottom:6px;}
+  .gauge-labels .gl-sub{font-size:12px; color:var(--ink-soft); line-height:1.6;}
+  .gauge-labels .gl-sub b{color:var(--brass-bright); font-weight:500;}
+
+  .stat-grid{display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--line); border:1px solid var(--line);}
+  .stat-cell{background:#161D27; padding:14px 16px;}
+  .stat-cell .sc-label{font-size:11px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px;}
+  .stat-cell .sc-val{font-family:'IBM Plex Mono',monospace; font-size:16px; color:var(--paper);}
+
+  .disclaimer{margin-top:22px; font-size:11.5px; color:var(--ink-soft); line-height:1.6; font-family:'IBM Plex Mono',monospace;}
+
+  footer{
+    margin-top:52px; padding-top:22px; border-top:1px solid var(--line);
+    display:flex; justify-content:space-between; font-size:11.5px; color:var(--ink-soft);
+    font-family:'IBM Plex Mono',monospace;
+  }
+
+  @media (max-width:860px){
+    .console{grid-template-columns:1fr;}
+    h1{font-size:32px;}
+    .field-row{grid-template-columns:1fr;}
+    header{flex-direction:column; align-items:flex-start; gap:14px;}
+    .meta-tag{text-align:left;}
+  }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="mark">C</div>
+      <div class="brand-text">
+        <div class="name">Cataria Property Solutions</div>
+        <div class="tag">HDB resale valuation desk</div>
+      </div>
+    </div>
+    <div class="meta-tag" id="meta-tag">model <span>—</span> · trained on <span>—</span> rows</div>
+  </header>
+
+  <div class="hero">
+    <div class="eyebrow">Instrument 01 — resale estimator</div>
+    <h1>Know what a flat is worth before you walk in.</h1>
+    <p>Enter the flat's specifications and get an estimate grounded in three decades of HDB resale transactions — with the lease decay accounted for, not just floor area and address.</p>
+  </div>
+
+  <div class="console">
+    <div class="panel">
+      <div class="panel-title"><span class="idx">IN</span> Flat specifications</div>
+
+      <form id="valuation-form">
+        <div class="field-row">
+          <div class="field">
+            <label for="town">Town</label>
+            <select id="town" required></select>
+          </div>
+          <div class="field">
+            <label for="flat_type">Flat type</label>
+            <select id="flat_type" required></select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="flat_model">Flat model</label>
+          <select id="flat_model" required></select>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="floor_area_sqm">Floor area (sqm)</label>
+            <input type="number" id="floor_area_sqm" step="0.1" value="95" required>
+          </div>
+          <div class="field">
+            <label for="storey_mid">Storey (mid of range)</label>
+            <input type="number" id="storey_mid" step="1" value="8" required>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="lease_commence_date">Lease commenced (year)</label>
+            <input type="number" id="lease_commence_date" step="1" value="2002" required>
+            <div class="hint" id="lease-hint">— derives remaining lease and flat age</div>
+          </div>
+          <div class="field">
+            <label for="txn_date">Valuation date</label>
+            <input type="month" id="txn_date" required>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-submit" id="submit-btn">Estimate resale price</button>
+        <div class="err-box" id="err-box" style="display:none;"></div>
+      </form>
+    </div>
+
+    <div class="panel result">
+      <div class="panel-title"><span class="idx">OUT</span> Estimated value</div>
+
+      <div class="empty-state" id="empty-state">
+        <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
+          <rect x="8" y="20" width="36" height="26" stroke="#5C6779" stroke-width="1.5"/>
+          <path d="M14 20V13a12 12 0 0124 0v7" stroke="#5C6779" stroke-width="1.5"/>
+          <circle cx="26" cy="32" r="3" fill="#5C6779"/>
+        </svg>
+        <p>Fill in the flat's details and submit to generate an estimate with a confidence interval.</p>
+      </div>
+
+      <div class="result-body" id="result-body">
+        <div class="price-block">
+          <div class="price-label">Estimated resale price</div>
+          <div class="price-value" id="price-value">S$ —</div>
+          <div class="price-range" id="price-range">90% interval: S$ — to S$ —</div>
+        </div>
+
+        <div class="gauge-row">
+          <svg id="lease-gauge" width="96" height="96" viewBox="0 0 96 96"></svg>
+          <div class="gauge-labels">
+            <div class="gl-title">Lease decay</div>
+            <div class="gl-sub"><b id="lease-years">—</b> years remaining of a 99-year lease<br><span id="lease-age-note">—</span></div>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-cell">
+            <div class="sc-label">Model accuracy (MAPE)</div>
+            <div class="sc-val" id="stat-mape">—</div>
+          </div>
+          <div class="stat-cell">
+            <div class="sc-label">Model version</div>
+            <div class="sc-val" id="stat-version">—</div>
+          </div>
+        </div>
+
+        <div class="disclaimer">
+          Estimate generated by a statistical model trained on historical HDB resale transactions.
+          It is a reference point for discussion, not a formal valuation — actual transacted prices
+          depend on unit-specific factors (renovation, exact stack, view) the model doesn't see.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>Cataria Property Solutions — internal valuation tool</span>
+    <span id="footer-status">connecting to model service…</span>
+  </footer>
+
+</div>
+
+<script>
+const API_BASE = window.CATARIA_API_BASE || 'http://127.0.0.1:8000';
+
+let meta = null;
+
+function fmtCurrency(n){
+  return 'S$ ' + Math.round(n).toLocaleString('en-SG');
+}
+
+async function loadMeta(){
+  try{
+    const res = await fetch(`${API_BASE}/api/meta`);
+    if(!res.ok) throw new Error('meta fetch failed');
+    meta = await res.json();
+
+    const townSel = document.getElementById('town');
+    meta.valid_categories.town.forEach(t => {
+      const o = document.createElement('option'); o.value = t; o.textContent = t; townSel.appendChild(o);
+    });
+
+    const typeSel = document.getElementById('flat_type');
+    meta.valid_categories.flat_type.forEach(t => {
+      const o = document.createElement('option'); o.value = t; o.textContent = t; typeSel.appendChild(o);
+    });
+
+    const modelSel = document.getElementById('flat_model');
+    meta.valid_categories.flat_model.forEach(t => {
+      const o = document.createElement('option'); o.value = t; o.textContent = t; modelSel.appendChild(o);
+    });
+
+    document.getElementById('meta-tag').innerHTML =
+      `model <span>${meta.model_version}</span> · trained on <span>${meta.trained_on_rows.toLocaleString()}</span> rows`;
+    document.getElementById('footer-status').textContent = 'model service connected';
+
+    const now = new Date();
+    document.getElementById('txn_date').value = now.toISOString().slice(0,7);
+
+  } catch(err){
+    document.getElementById('footer-status').textContent =
+      `could not reach model service at ${API_BASE} — start the backend (see README)`;
+    document.getElementById('submit-btn').disabled = true;
+  }
+}
+
+function drawGauge(remainingYears){
+  const svg = document.getElementById('lease-gauge');
+  const pct = Math.max(0, Math.min(1, remainingYears / 99));
+  const r = 40, cx = 48, cy = 48;
+  const circumference = 2 * Math.PI * r;
+  const offset = circumference * (1 - pct);
+  const color = pct > 0.6 ? '#5C8A66' : (pct > 0.35 ? '#C08A3E' : '#B5533C');
+
+  svg.innerHTML = `
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#2E3849" stroke-width="6"/>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="6"
+      stroke-dasharray="${circumference}" stroke-dashoffset="${offset}"
+      stroke-linecap="butt" transform="rotate(-90 ${cx} ${cy})"/>
+    <text x="${cx}" y="${cy-2}" text-anchor="middle" font-family="IBM Plex Mono" font-size="18" fill="#F6F3EC">${Math.round(remainingYears)}</text>
+    <text x="${cx}" y="${cy+14}" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#5C6779">of 99 yrs</text>
+  `;
+}
+
+document.getElementById('valuation-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const errBox = document.getElementById('err-box');
+  errBox.style.display = 'none';
+
+  const leaseCommence = parseInt(document.getElementById('lease_commence_date').value);
+  const [txnYear, txnMonth] = document.getElementById('txn_date').value.split('-').map(Number);
+  const flatAge = Math.max(0, txnYear - leaseCommence);
+  const remainingLease = Math.max(0, 99 - flatAge);
+
+  const payload = {
+    flat_type: document.getElementById('flat_type').value,
+    town: document.getElementById('town').value,
+    flat_model: document.getElementById('flat_model').value,
+    floor_area_sqm: parseFloat(document.getElementById('floor_area_sqm').value),
+    storey_mid: parseFloat(document.getElementById('storey_mid').value),
+    remaining_lease_years: remainingLease,
+    flat_age: flatAge,
+    txn_year: txnYear,
+    txn_month: txnMonth,
+    interval: 0.90
+  };
+
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true; btn.textContent = 'Estimating…';
+
+  try{
+    const res = await fetch(`${API_BASE}/api/predict`, {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+
+    if(!res.ok){
+      const msgs = Array.isArray(data.detail) ? data.detail.join(' ') : (data.detail || 'Could not generate an estimate.');
+      errBox.textContent = msgs;
+      errBox.style.display = 'block';
+      document.getElementById('result-body').classList.remove('show');
+      document.getElementById('empty-state').style.display = 'flex';
+      return;
+    }
+
+    document.getElementById('empty-state').style.display = 'none';
+    document.getElementById('result-body').classList.add('show');
+
+    document.getElementById('price-value').textContent = fmtCurrency(data.predicted_price_sgd);
+    document.getElementById('price-range').textContent =
+      `90% interval: ${fmtCurrency(data.prediction_interval.lower)} to ${fmtCurrency(data.prediction_interval.upper)}`;
+
+    drawGauge(remainingLease);
+    document.getElementById('lease-years').textContent = remainingLease.toFixed(0);
+    document.getElementById('lease-age-note').textContent = `flat age: ${flatAge} years`;
+
+    document.getElementById('stat-mape').textContent = (meta.test_metrics.MAPE * 100).toFixed(1) + '%';
+    document.getElementById('stat-version').textContent = data.model_version.replace('hdb_resale_', '');
+
+  } catch(err){
+    errBox.textContent = 'Could not reach the model service. Confirm the backend is running.';
+    errBox.style.display = 'block';
+  } finally {
+    btn.disabled = false; btn.textContent = 'Estimate resale price';
+  }
+});
+
+loadMeta();
+</script>
+</body>
+</html>

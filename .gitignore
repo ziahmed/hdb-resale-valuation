@@ -1,0 +1,26 @@
+# Data (large, publicly available from data.gov.sg — see notebook/README for source links)
+notebook/data/
+notebook/Data/
+*.csv
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+
+# Notebook checkpoints
+.ipynb_checkpoints/
+
+# Model training artifacts / caches (regenerate by re-running the notebook)
+notebook/artifacts/
+
+# Backend runtime
+app/backend/server.log
+app/backend/__pycache__/
+
+# OS / editor
+.DS_Store
+.vscode/
+*.swp
