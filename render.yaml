@@ -15,9 +15,7 @@ services:
     rootDir: app/backend
     # `git lfs pull` is a defensive no-op if Render's clone already resolved the
     # LFS-tracked model file; it fixes things if it only pulled the pointer file.
-    buildCommand: |
-      git lfs pull || true
-      pip install -r requirements.txt
+    buildCommand: (git lfs pull || true) && pip install -r requirements.txt
     startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/health
     envVars:
