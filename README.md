@@ -10,6 +10,9 @@ HDB resale specialist firm, as a project brief exercise.
 ├── notebook/
 │   └── 01_hdb_resale_price_prediction.ipynb   Full pipeline: EDA → cleaning → modeling →
 │                                                tuning → evaluation → deployment → monitoring
+├── scripts/
+│   ├── fetch_hdb_data.py       Live data.gov.sg API fetcher (see below)
+│   └── test_fetch_hdb_data.py   Logic tests for the fetcher (mocked, no network needed)
 └── app/
     ├── backend/     FastAPI service serving the trained model
     ├── frontend/     Single-page valuation tool (index.html, no build step)
@@ -54,9 +57,23 @@ Then open `http://127.0.0.1:8080`.
 
 ## Getting the data
 
-Raw CSVs aren't committed (large, and freely available from the source). Download the 5 files from
-[data.gov.sg's HDB resale flat prices collection](https://data.gov.sg/collections/189/view) and place
-them in `notebook/data/` — the notebook auto-detects the folder on load.
+The notebook fetches data.gov.sg **live via their API** by default (`scripts/fetch_hdb_data.py`) —
+no manual CSV download needed. The four pre-2017 datasets are historical/frozen (HDB doesn't revise
+them), so they're cached locally under `notebook/data/` after the first fetch; the 2017-onwards
+dataset is fetched fresh every run, since HDB updates it continuously.
+
+If the API is unreachable (offline, data.gov.sg down, or a network that blocks the domain — this
+happens in some sandboxed/corporate environments), the notebook automatically falls back to reading
+whatever CSVs are already present in `notebook/data/`. To fetch manually instead:
+
+```bash
+cd scripts && pip install -r requirements.txt
+python fetch_hdb_data.py --data-dir ../notebook/data
+```
+
+Run `python fetch_hdb_data.py --help` for options (e.g. `--force-refresh` to ignore the cache).
+The underlying API is documented at
+[guide.data.gov.sg](https://guide.data.gov.sg/developer-guide/dataset-apis/search-and-filter-within-dataset).
 
 ## Model artifacts & Git LFS
 
