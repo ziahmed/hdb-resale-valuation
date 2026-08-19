@@ -289,7 +289,13 @@
 </div>
 
 <script>
-const API_BASE = window.CATARIA_API_BASE || 'http://127.0.0.1:8000';
+// On Render, the build step (see render.yaml) replaces this placeholder with the
+// actual deployed backend URL. Locally, it's left untouched, so we fall back to
+// window.CATARIA_API_BASE (settable manually) or localhost.
+const API_BASE_PLACEHOLDER = '__RENDER_API_BASE__';
+const API_BASE = API_BASE_PLACEHOLDER.startsWith('__')
+  ? (window.CATARIA_API_BASE || 'http://127.0.0.1:8000')
+  : API_BASE_PLACEHOLDER;
 
 let meta = null;
 

@@ -64,16 +64,41 @@ cp artifacts/model_registry/hdb_resale_xgb_v1_<new-date>.pkl app/backend/model/h
 Restart the backend. No frontend changes needed — dropdowns and ranges refresh automatically from
 `/api/meta` since they're read from the new bundle's stored metadata, not hardcoded.
 
-## Deploying (e.g. to Render)
+## Deploying to the cloud (Render)
 
-Same two-service pattern as `sg_cheap_carpark`:
+### Option A — Blueprint (recommended, one click)
 
-- **Backend** → Render Web Service. Build command: `pip install -r requirements.txt`. Start command:
-  `uvicorn app:app --host 0.0.0.0 --port $PORT`. Root directory: `app/backend`.
-- **Frontend** → Render Static Site (or Netlify/Vercel/GitHub Pages — it's a static file). Before
-  deploying, set `API_BASE` in `index.html` to your deployed backend's public URL instead of
-  `http://127.0.0.1:8000`, and set `allow_origins` in `backend/app.py` to your frontend's actual domain
-  instead of `"*"`.
+This repo includes a `render.yaml` at its root that defines both services together, wires the
+frontend to call the backend's actual deployed URL automatically, and restricts the backend's CORS
+to that frontend origin — no manual URL copying required.
+
+1. Push this repo to GitHub (if you haven't already).
+2. In the [Render Dashboard](https://dashboard.render.com), click **New > Blueprint**.
+3. Select this repo. Render reads `render.yaml` and shows both services (`cataria-hdb-backend`,
+   `cataria-hdb-frontend`) for you to review, then **Apply**.
+4. Wait for both to finish deploying (the backend build runs `git lfs pull` defensively before
+   installing dependencies, in case Render's clone only fetched the LFS pointer file — worth
+   checking the build logs the first time to confirm the actual 29MB model came through, not
+   just a pointer).
+
+Both are on Render's **free** tier by default (set explicitly in `render.yaml`, since Render
+defaults to a paid `starter` plan otherwise). The backend will spin down after 15 minutes of
+inactivity and take ~30-60s to wake on the next request — fine for internal/occasional use; upgrade
+its plan in the Render Dashboard if that cold start becomes a problem.
+
+### Option B — Manual (two separate services)
+
+If you'd rather configure things by hand or don't want to use Blueprints:
+
+- **Backend** → Render Web Service. Root directory: `app/backend`. Build command:
+  `pip install -r requirements.txt`. Start command: `uvicorn app:app --host 0.0.0.0 --port $PORT`.
+- **Frontend** → Render Static Site. Root directory: `app/frontend`. Publish directory: `.`
+
+With this path, you'll need to manually: set `API_BASE_PLACEHOLDER` in `index.html` to your
+deployed backend's actual URL before/after deploying (or replace it with a hardcoded value), and
+set `allow_origins` in `backend/app.py` to your frontend's actual domain instead of relying on the
+`FRONTEND_ORIGIN` env var (which only gets populated automatically via the Blueprint's
+`fromService` reference).
 
 ## Known limitations (carried over from the notebook)
 

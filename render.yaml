@@ -1,0 +1,46 @@
+#################################################################
+# Render Blueprint — deploys both services with one click.
+# In the Render Dashboard: New > Blueprint > select this repo.
+# See app/README.md for the manual (non-Blueprint) alternative.
+#################################################################
+
+services:
+  # FastAPI backend serving the trained HDB resale price model
+  - type: web
+    name: cataria-hdb-backend
+    runtime: python
+    region: singapore
+    plan: free
+    branch: master
+    rootDir: app/backend
+    # `git lfs pull` is a defensive no-op if Render's clone already resolved the
+    # LFS-tracked model file; it fixes things if it only pulled the pointer file.
+    buildCommand: |
+      git lfs pull || true
+      pip install -r requirements.txt
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      # The frontend's public hostname, used to restrict CORS to just that origin.
+      - key: FRONTEND_ORIGIN
+        fromService:
+          name: cataria-hdb-frontend
+          type: web
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
+
+  # Static single-page frontend
+  - type: web
+    name: cataria-hdb-frontend
+    runtime: static
+    branch: master
+    rootDir: app/frontend
+    # Bakes the backend's actual deployed URL into index.html at build time —
+    # see API_BASE_PLACEHOLDER in index.html.
+    buildCommand: sed -i "s#__RENDER_API_BASE__#https://${BACKEND_HOSTNAME}#g" index.html
+    staticPublishPath: .
+    envVars:
+      - key: BACKEND_HOSTNAME
+        fromService:
+          name: cataria-hdb-backend
+          type: web
+          envVarKey: RENDER_EXTERNAL_HOSTNAME

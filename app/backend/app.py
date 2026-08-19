@@ -12,11 +12,16 @@ MODEL_PATH = os.path.join(os.path.dirname(__file__), 'model', 'hdb_resale_model.
 
 app = FastAPI(title="Cataria HDB Resale Valuation API", version="1.0")
 
-# Allow the static frontend (served from any origin/local file) to call this API.
-# For production, replace "*" with Cataria's actual frontend domain.
+# Allow the static frontend to call this API.
+# In production (Render), FRONTEND_ORIGIN is set automatically via render.yaml,
+# restricting CORS to the actual deployed frontend. Locally, it's unset, so we
+# fall back to "*" for convenience during development.
+frontend_origin = os.environ.get("FRONTEND_ORIGIN")
+allow_origins = [f"https://{frontend_origin}"] if frontend_origin else ["*"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=allow_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
